@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard Financier – UI Pro</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net"/>
+  <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist@2.35.2/plotly.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root{ --bg:#0b1220; --muted:#9aa4b2; --card:#0f172a; --card-2:#111b33; --ring:#243b53; --text:#f8fafc; --accent:#6ee7b7; --accent-2:#60a5fa; --danger:#ef4444; --border:#1f2a44; --kpi-bg:#0b1a2b; --chip:#0e2440; --chip-text:#c5d3e7 }
+    :root.light{ --bg:#f5f7fb; --muted:#6b7280; --card:#ffffff; --card-2:#f8fafc; --ring:#e5e7eb; --text:#0f172a; --accent:#0ea5e9; --accent-2:#16a34a; --danger:#b91c1c; --border:#e5e7eb; --kpi-bg:#eef2ff; --chip:#eef2ff; --chip-text:#1e293b }
+    *{ box-sizing:border-box }
+    html,body{ height:100% }
+    body{ margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji"; background: var(--bg); color: var(--text) }
+    .container{ max-width:1220px; margin:0 auto; padding: 20px }
+    .topbar{ display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; border:1px solid var(--border); background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,0)); border-radius:16px; backdrop-filter: blur(8px) }
+    .title{ display:flex; gap:10px; align-items:center; font-weight:800; letter-spacing:.2px }
+    .title .logo{ width:38px; height:38px; display:grid; place-items:center; border-radius:10px; background:linear-gradient(135deg, var(--accent), var(--accent-2)); color:#001018; font-weight:900 }
+    .row{ display:flex; flex-wrap:wrap; gap:12px; align-items:flex-start }
+    .col{ flex:1 1 260px; min-width:260px }
+    .card{ border:1px solid var(--border); background:var(--card); border-radius:16px; padding:14px }
+    .subtle{ background:var(--card-2) }
+    label{ display:block; font-size:.9rem; color:var(--muted); margin-bottom:6px; font-weight:600 }
+    input[type="file"], input[type="date"], input[type="text"], textarea{ width:100%; padding:10px 12px; color:var(--text); background:#0a1528; border:1px solid var(--ring); outline:none; border-radius:12px }
+    :root.light input[type="file"], :root.light input[type="date"], :root.light input[type="text"], :root.light textarea{ background:#fff; border-color: var(--border); color: var(--text) }
+    textarea{ min-height:64px }
+    .muted{ color:var(--muted); font-size:.92rem }
+    .btn{ appearance:none; border:1px solid var(--ring); background:linear-gradient(180deg, rgba(255,255,255,.1), rgba(0,0,0,.05)); color:var(--text); padding:10px 14px; border-radius:12px; cursor:pointer; font-weight:700 }
+    .btn.primary{ border-color:transparent; background:linear-gradient(135deg, var(--accent), var(--accent-2)); color:#001018 }
+    .btn.ghost{ background:transparent }
+    .btn:disabled{ opacity:.5; cursor:not-allowed }
+    .toolbar{ display:flex; gap:10px; align-items:center; flex-wrap:wrap }
+    .kpis{ display:grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap:12px }
+    .kpi{ background: var(--kpi-bg); border:1px solid var(--border); border-radius:16px; padding:14px }
+    .kpi .v{ font-size:1.3rem; font-weight:800 }
+    .kpi .l{ color: var(--muted); font-size:.9rem }
+    .kpi .icon{ width:36px; height:36px; border-radius:10px; display:grid; place-items:center; background:var(--chip); color:var(--chip-text); margin-bottom:8px }
+    .grid-2{ display:grid; grid-template-columns: 1fr 1fr; gap:12px }
+    @media (max-width: 900px){ .grid-2{ grid-template-columns:1fr } }
+    #tableWrap{ border:1px solid var(--border); border-radius:14px; overflow:auto; max-height:420px }
+    table{ width:100%; border-collapse:collapse; font-size:.92rem }
+    th,td{ padding:8px 10px; border-bottom:1px solid var(--border); text-align:left }
+    thead th{ position:sticky; top:0; background:var(--card-2); z-index:1 }
+    .error{ color: var(--danger); font-weight:700 }
+    .chips{ display:flex; gap:6px; flex-wrap:wrap }
+    .chip{ background:var(--chip); color:var(--chip-text); padding:6px 10px; border-radius:999px; border:1px solid var(--ring); font-size:.82rem }
+    .search{ display:flex; gap:8px }
+    .footer{ color:var(--muted); font-size:.85rem; text-align:center; padding:16px 0 }
+    .divider{ height:1px; background:var(--border); margin:12px 0 }
+    .right{ margin-left:auto }
+    .spacer{ flex: 1 1 auto }
+    .hidden{ display:none }
+    .plotcard{ min-height:440px; display:block }
+    .badge{ padding:2px 6px; border-radius:8px; font-size:.72rem; border:1px solid var(--ring); background:var(--chip); color:var(--chip-text) }
+    select.ovr{ background:#0a1528; color:var(--text); border:1px solid var(--ring); border-radius:8px; padding:4px 6px }
+    input.ovr-cat{ background:#0a1528; color:var(--text); border:1px solid var(--ring); border-radius:8px; padding:4px 6px; width:100% }
+    :root.light select.ovr, :root.light input.ovr-cat{ background:#fff; color:var(--text) }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="title">
+        <div class="logo">€</div>
+        <div>
+          <div style="font-size:1.15rem">Dashboard Financier</div>
+          <div class="muted" style="margin-top:2px">Analyse personnelle et cashflow</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <button id="btnTheme" class="btn ghost" title="Basculer thème">🌙</button>
+        <button id="btnExport" class="btn ghost" title="Exporter CSV" disabled>⭳ Export CSV</button>
+        <button id="btnReset" class="btn ghost" title="Réinitialiser filtres" disabled>↺ Réinitialiser</button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="row">
+      <div class="col card subtle">
+        <label>Fichier Excel (.xlsx)</label>
+        <input id="fileInput" type="file" accept=".xlsx" />
+        <div class="muted" id="fileInfo" style="margin-top:6px">Aucun fichier chargé.</div>
+        <div id="err" class="error hidden" style="margin-top:6px"></div>
+      </div>
+      <div class="col card subtle">
+        <label>Période</label>
+        <div class="row">
+          <div class="col"><span class="muted">Début</span><input id="startDate" type="date" /></div>
+          <div class="col"><span class="muted">Fin</span><input id="endDate" type="date" /></div>
+        </div>
+      </div>
+      <div class="col card subtle">
+        <label>Recherche rapide</label>
+        <div class="search">
+          <input id="q" type="text" placeholder="Filtrer par libellé / catégorie" />
+          <button id="btnCompute" class="btn primary" disabled>Actualiser</button>
+        </div>
+        <div class="muted" style="margin-top:6px">Astuce : tape par ex. <em>loyer</em>, <em>avion</em>, <em>EDF</em>…</div>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:12px">
+      <div class="col card">
+        <label>Mots‑clés virements internes</label>
+        <textarea id="kwInternal">livret, pea, assurance vie, compte a compte, virement interne</textarea>
+        <div class="chips" id="chipsInternal"></div>
+      </div>
+      <div class="col card">
+        <label>Mots‑clés investissements</label>
+        <textarea id="kwInvest">blast, startup, bourse, amundi, generali</textarea>
+        <div class="chips" id="chipsInvest"></div>
+      </div>
+      <div class="col card">
+        <label>Noms remboursements (amis)</label>
+        <textarea id="kwReimburse">irene, matteo, sara, elvise, isabelle, nathalie</textarea>
+        <div class="chips" id="chipsReimburse"></div>
+      </div>
+      <div class="col card">
+        <label>Alias/banques des amis (ex: free = irene)</label>
+        <textarea id="kwReimburseAliases">free=irene</textarea>
+        <div class="muted">Format : <code>alias=personne</code> séparés par virgules</div>
+      </div>
+      <div class="col card">
+        <label>Mots‑clés dépenses partagées</label>
+        <textarea id="kwShared">loyer, billet, avion, hôtel, hotel, regate, régate, mutuelle</textarea>
+        <div class="chips" id="chipsShared"></div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="kpis" id="kpis">
+      <div class="kpi"><div class="icon">💸</div><div class="l">Total Dépenses</div><div class="v">—</div></div>
+      <div class="kpi"><div class="icon">💰</div><div class="l">Total Crédits (net)</div><div class="v">—</div></div>
+      <div class="kpi"><div class="icon">⚖️</div><div class="l">Solde Net</div><div class="v">—</div></div>
+      <div class="kpi"><div class="icon">📈</div><div class="l">Investissements (sortants)</div><div class="v">—</div></div>
+      <div class="kpi"><div class="icon">🔥</div><div class="l">Cash burn mensuel moyen</div><div class="v">—</div></div>
+      <div class="kpi"><div class="icon">📊</div><div class="l">Solde cumulé (fin période)</div><div class="v">—</div></div>
+    </div>
+
+    <div class="grid-2" style="margin-top:12px">
+      <div class="card plotcard" id="figMonthly"></div>
+      <div class="card plotcard" id="figCategories"></div>
+    </div>
+    <div class="card plotcard" style="margin-top:12px" id="figSolde"></div>
+
+    <div class="row" style="margin-top:12px; align-items:center">
+      <div class="muted">Table des opérations (après marquage)</div>
+      <div class="spacer"></div>
+      <div class="muted" id="count"></div>
+    </div>
+    <div id="tableWrap"><table id="opsTable"><thead></thead><tbody></tbody></table></div>
+
+    <div class="footer">UI Pro – thème clair/sombre, export CSV, filtres persistants</div>
+  </div>
+
+<script>
+(function(){
+  const D = document; const $ = (id)=>D.getElementById(id);
+  const el = { theme:$('btnTheme'), exp:$('btnExport'), reset:$('btnReset'), file:$('fileInput'), fileInfo:$('fileInfo'), err:$('err'), start:$('startDate'), end:$('endDate'), kwInternal:$('kwInternal'), kwInvest:$('kwInvest'), kwReimburse:$('kwReimburse'), kwReimburseAliases:$('kwReimburseAliases'), kwShared:$('kwShared'), chipsInternal:$('chipsInternal'), chipsInvest:$('chipsInvest'), chipsReimburse:$('chipsReimburse'), chipsShared:$('chipsShared'), btn:$('btnCompute'), q:$('q'), kpis:$('kpis'), figM:$('figMonthly'), figC:$('figCategories'), figS:$('figSolde'), head:D.querySelector('#opsTable thead'), body:D.querySelector('#opsTable tbody'), count:$('count') };
+
+  const STORAGE_KEY='df_ui_pro_v1'; const THEME_KEY='df_theme_v1'; const OV_KEY='df_overrides_v1';
+  function setTheme(mode){ const root=D.documentElement.classList; if(mode==='light'){ root.add('light'); el.theme.textContent='🌞' } else { root.remove('light'); el.theme.textContent='🌙' } localStorage.setItem(THEME_KEY, mode) }
+  setTheme(localStorage.getItem(THEME_KEY)||'dark'); el.theme.addEventListener('click', ()=> setTheme(D.documentElement.classList.contains('light')? 'dark':'light'));
+
+  function normalizeStr(s){ return (s||'').toString().toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu,'') }
+  function parseKW(txt){ return (txt||'').split(',').map(s=>normalizeStr(s.trim())).filter(Boolean) }
+  function chips(container, arr){ container.innerHTML = arr.map(v=>`<span class="chip">${v}</span>`).join('') }
+
+  function buildNameMatchers(txt){ const entries=(txt||'').split(',').map(s=>normalizeStr(s.trim())).filter(Boolean); return entries.map(e=> e.split(/\s+/).filter(w=>w.length>=3)) }
+  function parseAliases(txt){ const map = new Map(); (txt||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(pair=>{ const [alias, person] = pair.split('=').map(x=>normalizeStr(x||'')); if(alias && person) map.set(alias, person); }); return map }
+  function friendMatch(text, tokenSets, aliasMap){ const t = normalizeStr(text); const tokenHit = tokenSets.some(tokens=>{ const need = Math.min(2, Math.max(1, tokens.length)); let hit=0; for(const w of tokens){ if(w && t.includes(w)) hit++; if(hit>=need) return true } return false; }); if(tokenHit) return true; for(const a of aliasMap.keys()){ if(a && t.includes(a)) return true } return false }
+
+  function loadOverrides(){ try{ return JSON.parse(localStorage.getItem(OV_KEY)||'{}') }catch{ return {} } }
+  function saveOverrides(o){ localStorage.setItem(OV_KEY, JSON.stringify(o)) }
+  function rowKey(r){ const d = r.date instanceof Date? new Date(r.date.getTime()-r.date.getTimezoneOffset()*60000).toISOString().slice(0,10) : String(r.date||''); return `${d}|${r.montant}|${normalizeStr(r.libelle||'')}` }
+
+  let RAW=[], FLAGGED=[], FILTERED=[];
+  function toLowerKeys(obj){ const o={}; Object.keys(obj||{}).forEach(k=>o[(k||'').toString().toLowerCase().trim()]=obj[k]); return o }
+  const ALIASES={ date:["date","transaction date","operation date","dateop","date op","date opération"], montant:["montant","amount","valeur"], libelle:["libellé","libelle","label","description","details"], categorie:["catégorie","categorie","category"], compte:["compte","account","accountlabel"], contrepartie:["compte contrepartie","contrepartie","beneficiary","payee","supplierfound"] };
+  function normalize(arr){ if(!arr||!arr.length) return []; const L=arr.map(toLowerKeys); const map={}; const keys=Object.keys(L[0]||{}); Object.keys(ALIASES).forEach(c=>{ const hit=keys.find(k=>ALIASES[c].includes(k)); if(hit) map[hit]=c }); if(!Object.values(map).includes('date')&&keys.includes('dateop')) map['dateop']='date'; if(!Object.values(map).includes('libelle')&&keys.includes('label')) map['label']='libelle'; if(!Object.values(map).includes('categorie')&&keys.includes('category')) map['category']='categorie'; if(!Object.values(map).includes('montant')&&keys.includes('amount')) map['amount']='montant'; return L.map(r=>{ const o={...r}; for(const k in map){ o[map[k]]=r[k]; if(map[k]!==k) delete o[k] } return o }) }
+
+  function parseNumber(x){ if(x==null||x==='') return null; if(typeof x==='number') return x; const s=String(x).replace(/\u00A0|\u202F|\s/g,'').replace(',','.'); const n=Number(s); return Number.isFinite(n)?n:null }
+  function parseDateEU(v){ if(v==null||v==='') return null; if(v instanceof Date) return v; if(typeof v==='number'){ const dc=XLSX.SSF.parse_date_code(v); if(!dc) return null; return new Date(Date.UTC(dc.y,dc.m-1,dc.d)) } let s=String(v).trim().toLowerCase(); s=s.replace(/\u00A0/g,' ').replace(/\./g,'/').replace(/-/g,'/'); let m; if((m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/))){ const d=+m[1], mo=+m[2]-1, y=+(m[3].length===2?('20'+m[3]):m[3]); const dt=new Date(Date.UTC(y,mo,d)); return isNaN(dt)?null:dt } if((m=s.match(/^(\d{4})\/(\d{1,2})\/(\d{1,2})$/))){ const y=+m[1], mo=+m[2]-1, d=+m[3]; const dt=new Date(Date.UTC(y,mo,d)); return isNaN(dt)?null:dt } const n=new Date(s); return isNaN(n)?null:n }
+  function containsAny(text, arr){ const t=normalizeStr(text); return arr.some(n=>n && t.includes(n)) }
+
+  const EXPENSE_NOT_INTERNAL = [ 'autoroutes du sud de la france','playstation netwo','hotelpremium sud','microsoft*ultimat','sncf internet' ];
+  const CREDIT_BENEFITS = [ 'cpam','mutuelle familiale','safran' ];
+  const IGNORE_PATTERNS = [ /releve\s*differe\s*carte.*4810/ ];
+
+  function addFlags(rows, internalKW, investKW, reimburseKW, sharedKW, tokenSets, aliasMap){
+    const STOP_INTERNAL = new Set(['vir','virement','virements','sepa','inst','instantane','instantané']);
+    const cleanedInternal = internalKW.filter(k=>!STOP_INTERNAL.has(k));
+    const overrides = loadOverrides();
+    return rows.map(r=>{
+      const date=parseDateEU(r.date);
+      const montant=parseNumber(r.montant);
+      const libelle=(r.libelle||'').toString();
+      const categorie=(r.categorie||'').toString();
+      const tlib = normalizeStr(libelle+" "+categorie);
+      if(IGNORE_PATTERNS.some(rx=>rx.test(tlib))) return null;
+      const amount_in= montant!=null && montant>=0? montant:0;
+      const amount_out= montant!=null && montant<0? -montant:0;
+
+      const is_friend = friendMatch(tlib, tokenSets, aliasMap) || containsAny(tlib, reimburseKW);
+
+      let is_reimbursement=false, is_internal=false, is_investment=false, is_shared_expense=false, type_op=(montant||0)>=0? 'Crédit':'Dépense';
+
+      if(is_friend){
+        if(montant<0){
+          type_op='Dépense';
+          r.categorie = 'Virement non catégorisé';
+          is_reimbursement=false; is_internal=false;
+        } else if(montant>0){
+          type_op='Crédit';
+          is_reimbursement=true; is_internal=false;
+        }
+      } else {
+        is_investment = containsAny(tlib, investKW);
+        const internalHint = /(compte.?a.?compte|interne|livret|pea|assurance.?vie)/.test(tlib) || containsAny(tlib, cleanedInternal);
+        is_internal = !is_investment && internalHint;
+        is_shared_expense = containsAny(tlib, sharedKW);
+      }
+
+      if(EXPENSE_NOT_INTERNAL.some(p=>tlib.includes(p))){ is_internal=false }
+      if(montant>0){ is_investment=false }
+      if(montant>0 && CREDIT_BENEFITS.some(p=>tlib.includes(p))){ is_internal=false; is_investment=false; is_reimbursement=false }
+
+      const key = rowKey({date, montant, libelle});
+      const ov = overrides[key];
+      if(ov){
+        if('is_internal' in ov){ is_internal = ov.is_internal }
+        if('is_investment' in ov){ is_investment = ov.is_investment }
+        if('is_reimbursement' in ov){ is_reimbursement = ov.is_reimbursement }
+        if('is_shared_expense' in ov){ is_shared_expense = ov.is_shared_expense }
+        if('categorie' in ov && typeof ov.categorie === 'string' && ov.categorie.trim()){ r.categorie = ov.categorie }
+      }
+
+      return { ...r, date, montant, amount_in, amount_out, type_op, is_internal, is_investment, is_reimbursement, is_shared_expense, _key:key };
+    }).filter(r=> r && r.date instanceof Date && !isNaN(r.date))
+  }
+
+  function fmtEUR(v){ return (v==null||!isFinite(v))? '—' : v.toLocaleString('fr-FR',{style:'currency',currency:'EUR'}) }
+  function monthKey(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}` }
+
+  function computeKPIs(rows){ let total_depenses=0, total_credits_brut=0, total_remboursements=0, total_investissements=0, shared_out=0; rows.forEach(r=>{ total_credits_brut+=r.amount_in; if(r.is_reimbursement) total_remboursements+=r.amount_in; if(!(r.is_internal||r.is_investment)) total_depenses+=r.amount_out; if(r.is_investment) total_investissements+=r.amount_out; if(!(r.is_internal||r.is_investment) && r.is_shared_expense) shared_out+=r.amount_out }); const total_credits_net= total_credits_brut-total_remboursements; const depenses_partagees_net= Math.max(0, shared_out-total_remboursements); const solde_net= total_credits_net-total_depenses; return { total_depenses, total_credits_net, solde_net, total_investissements, depenses_partagees_net, total_remboursements } }
+
+  function monthlyAgg(rows){ const map=new Map(); rows.forEach(r=>{ const k=monthKey(r.date); if(!map.has(k)) map.set(k,{mois:k,depenses_net:0,credits_net:0}); const o=map.get(k); if(!(r.is_internal||r.is_investment)) o.depenses_net+=r.amount_out; if(!r.is_reimbursement) o.credits_net+=r.amount_in }); const arr=[...map.values()].sort((a,b)=> a.mois.localeCompare(b.mois)); let solde=0; arr.forEach(o=>{ o.net_flow=o.credits_net-o.depenses_net; o.cash_burn=o.depenses_net-o.credits_net; solde+=o.net_flow; o.solde_cumule=solde }); return arr }
+
+  function categoryBreakdown(rows){ const map=new Map(); rows.forEach(r=>{ if(r.is_internal||r.is_investment) return; const k=(r.categorie||'').toString().toLowerCase()||'(non renseigné)'; map.set(k,(map.get(k)||0)+r.amount_out) }); return [...map.entries()].map(([categorie,depenses])=>({categorie,depenses})).sort((a,b)=> b.depenses-a.depenses) }
+
+  function drawKPIs(k){ const vals=[ {i:'💸',l:'Total Dépenses',v:fmtEUR(k.total_depenses)}, {i:'💰',l:'Total Crédits (net)',v:fmtEUR(k.total_credits_net)}, {i:'⚖️',l:'Solde Net',v:fmtEUR(k.solde_net)}, {i:'📈',l:'Investissements (sortants)',v:fmtEUR(k.total_investissements)}, {i:'🔥',l:'Cash burn mensuel moyen',v:fmtEUR(k._cash_burn_mean)}, {i:'📊',l:'Solde cumulé (fin période)',v:fmtEUR(k._solde_cum_fin)} ]; el.kpis.innerHTML= vals.map(x=>`<div class="kpi"><div class="icon">${x.i}</div><div class="l">${x.l}</div><div class="v">${x.v}</div></div>`).join('') }
+
+  const PLOT_CFG={displayModeBar:false, responsive:true};
+  function drawMonthly(arr){ const x=arr.map(o=>o.mois); Plotly.newPlot(el.figM,[{x, y:arr.map(o=>o.credits_net), type:'bar', name:'Crédits'},{x, y:arr.map(o=>o.depenses_net), type:'bar', name:'Dépenses'}],{ title:'Flux mensuel (net)', barmode:'group', margin:{t:40}, height:380, paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)'}, PLOT_CFG) }
+  function drawCategories(arr){ const take=arr.slice(0,20); Plotly.newPlot(el.figC,[{ x:take.map(o=>o.categorie), y:take.map(o=>o.depenses), type:'bar', name:'Dépenses' }],{ title:'Top catégories de dépenses (net)', margin:{t:40,b:100}, height:380, paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)'}, PLOT_CFG) }
+  function drawSolde(arr){ Plotly.newPlot(el.figS,[{ x:arr.map(o=>o.mois), y:arr.map(o=>o.solde_cumule), type:'scatter', mode:'lines+markers', name:'Solde cumulé' }],{ title:'Solde cumulé (net)', margin:{t:40}, height:420, paper_bgcolor:'rgba(0,0,0,0)', plot_bgcolor:'rgba(0,0,0,0)'}, PLOT_CFG) }
+
+  const TABLE_COLS=["date","montant","libelle","categorie","amount_in","amount_out","type_op","is_internal","is_investment","is_reimbursement","is_shared_expense"]
+  function fmtDate(d){ return d instanceof Date? new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10):'' }
+  function selBoolHTML(val, key, field){ const cur = val===true? 'true': val===false? 'false': ''; return `<select class="ovr" data-key="${key}" data-field="${field}"><option value="" ${cur===''?'selected':''}>auto</option><option value="true" ${cur==='true'?'selected':''}>true</option><option value="false" ${cur==='false'?'selected':''}>false</option></select>` }
+  function drawTable(rows){ const ovs = loadOverrides(); el.head.innerHTML='<tr>'+TABLE_COLS.map(c=>`<th>${c}</th>`).join('')+'</tr>'; el.body.innerHTML= rows.slice(0,600).map(r=>{ const key=r._key||rowKey(r); const ov=ovs[key]||{}; const vInt = ('is_internal' in ov)? ov.is_internal : r.is_internal; const vInv = ('is_investment' in ov)? ov.is_investment : r.is_investment; const vRem = ('is_reimbursement' in ov)? ov.is_reimbursement : r.is_reimbursement; const vSha = ('is_shared_expense' in ov)? ov.is_shared_expense : r.is_shared_expense; const cat = (ov.categorie!=null? ov.categorie : r.categorie)||''; return `<tr>
+      <td>${fmtDate(r.date)}</td>
+      <td>${typeof r.montant==='number'? r.montant.toLocaleString('fr-FR') : String(r.montant)}</td>
+      <td>${String(r.libelle||'')}</td>
+      <td><input class="ovr-cat" data-key="${key}" value="${String(cat).replace(/"/g,'&quot;')}"></td>
+      <td>${r.amount_in.toLocaleString('fr-FR')}</td>
+      <td>${r.amount_out.toLocaleString('fr-FR')}</td>
+      <td>${r.type_op}</td>
+      <td>${selBoolHTML(vInt,key,'is_internal')}</td>
+      <td>${selBoolHTML(vInv,key,'is_investment')}</td>
+      <td>${selBoolHTML(vRem,key,'is_reimbursement')}</td>
+      <td>${selBoolHTML(vSha,key,'is_shared_expense')}</td>
+    </tr>` }).join(''); el.count.textContent= rows.length+ ' lignes' }
+
+  function saveState(){ const obj={ start:el.start.value, end:el.end.value, q:el.q.value, i:el.kwInternal.value, v:el.kwInvest.value, r:el.kwReimburse.value, ra:el.kwReimburseAliases.value, s:el.kwShared.value }; localStorage.setItem(STORAGE_KEY, JSON.stringify(obj)) }
+  function restoreState(){ try{ const raw=localStorage.getItem(STORAGE_KEY); if(!raw) return; const o=JSON.parse(raw); el.start.value=o.start||''; el.end.value=o.end||''; el.q.value=o.q||''; el.kwInternal.value=o.i||el.kwInternal.value; el.kwInvest.value=o.v||el.kwInvest.value; el.kwReimburse.value=o.r||el.kwReimburse.value; el.kwReimburseAliases.value=o.ra||el.kwReimburseAliases.value; el.kwShared.value=o.s||el.kwShared.value }catch{} }
+
+  function filterByDate(rows){ const s=el.start.value? new Date(el.start.value):null; const e=el.end.value? new Date(el.end.value):null; if(!s&&!e) return rows; return rows.filter(r=> (!s||r.date>=s) && (!e||r.date<=e) ) }
+  function filterByQuery(rows){ const q=(el.q.value||'').toLowerCase().trim(); if(!q) return rows; return rows.filter(r=> (r.libelle||'').toLowerCase().includes(q) || (r.categorie||'').toLowerCase().includes(q) ) }
+
+  function compute(){
+    el.err.classList.add('hidden'); el.err.textContent='';
+    const internalKW=parseKW(el.kwInternal.value); const investKW=parseKW(el.kwInvest.value); const reimburseKW=parseKW(el.kwReimburse.value); const sharedKW=parseKW(el.kwShared.value);
+    const tokenSets = buildNameMatchers(el.kwReimburse.value);
+    const aliasMap = parseAliases(el.kwReimburseAliases.value);
+    chips(el.chipsInternal, internalKW); chips(el.chipsInvest, investKW); chips(el.chipsReimburse, reimburseKW); chips(el.chipsShared, sharedKW);
+
+    FLAGGED= addFlags(RAW, internalKW, investKW, reimburseKW, sharedKW, tokenSets, aliasMap);
+    if(!FLAGGED.length){ clearUI('Aucune ligne utilisable. Vérifie les en-têtes (dateOp/label/category/amount) et le format de date.'); return }
+
+    if(!el.start.value||!el.end.value){ const min=new Date(Math.min.apply(null, FLAGGED.map(r=>r.date))); const max=new Date(Math.max.apply(null, FLAGGED.map(r=>r.date))); el.start.value= new Date(min.getTime()-min.getTimezoneOffset()*60000).toISOString().slice(0,10); el.end.value= new Date(max.getTime()-max.getTimezoneOffset()*60000).toISOString().slice(0,10) }
+
+    FILTERED= filterByQuery(filterByDate(FLAGGED));
+    if(!FILTERED.length){ clearUI("Aucune ligne après filtrage. Ajuste la période ou la recherche."); return }
+
+    const k= computeKPIs(FILTERED); const m= monthlyAgg(FILTERED); k._cash_burn_mean= m.length? m.reduce((a,o)=>a+o.cash_burn,0)/m.length:0; k._solde_cum_fin= m.length? m[m.length-1].solde_cumule:0;
+
+    drawKPIs(k); drawMonthly(m); drawCategories(categoryBreakdown(FILTERED)); drawSolde(m); drawTable(FILTERED);
+
+    el.exp.disabled=false; el.reset.disabled=false; saveState()
+  }
+
+  function clearUI(msg){ drawKPIs({}); Plotly.purge(el.figM); Plotly.purge(el.figC); Plotly.purge(el.figS); drawTable([]); el.err.classList.remove('hidden'); el.err.textContent= msg; el.count.textContent='0 ligne'; el.exp.disabled=true }
+
+  el.btn.addEventListener('click', compute); [el.start, el.end, el.kwInternal, el.kwInvest, el.kwReimburse, el.kwReimburseAliases, el.kwShared, el.q].forEach(x=> x.addEventListener('change', compute));
+  el.file.addEventListener('change', (e)=>{ const f=e.target.files && e.target.files[0]; if(!f){ RAW=[]; el.fileInfo.textContent='Aucun fichier chargé.'; el.btn.disabled=true; return } el.fileInfo.textContent=`Chargé : ${f.name}`; const reader= new FileReader(); reader.onload=(evt)=>{ try{ const data=new Uint8Array(evt.target.result); const wb=XLSX.read(data,{type:'array',cellDates:true,dateNF:'yyyy-mm-dd'}); const ws= wb.Sheets[wb.SheetNames[0]]; let arr= XLSX.utils.sheet_to_json(ws,{defval:'',raw:true}); RAW= normalize(arr); el.btn.disabled=false; compute() }catch(er){ console.error(er); el.err.classList.remove('hidden'); el.err.textContent='Erreur lecture du fichier : '+er; RAW=[]; el.btn.disabled=true } }; reader.readAsArrayBuffer(f) });
+
+  el.body.addEventListener('change', (e)=>{
+    const t=e.target; const ovs=loadOverrides();
+    if(t.classList.contains('ovr')){
+      const key=t.dataset.key, field=t.dataset.field; if(!ovs[key]) ovs[key]={};
+      const v=t.value; if(v===''){ delete ovs[key][field] } else { ovs[key][field] = (v==='true') }
+      saveOverrides(ovs); compute();
+    }
+    if(t.classList.contains('ovr-cat')){
+      const key=t.dataset.key; if(!ovs[key]) ovs[key]={}; ovs[key].categorie = t.value; saveOverrides(ovs); compute();
+    }
+  });
+
+  el.exp.addEventListener('click', ()=>{ if(!FILTERED.length) return; const header=[...Object.keys(FILTERED[0])]; const rows= FILTERED.map(r=> header.map(h=> r[h] instanceof Date? new Date(r[h].getTime()-r[h].getTimezoneOffset()*60000).toISOString().slice(0,10) : r[h] )); const csv= [header.join(','), ...rows.map(rr=> rr.map(v=> typeof v==='string' && (v.includes(',')||v.includes('"'))? '"'+v.replace(/"/g,'""')+'"': v).join(','))].join('\n'); const blob= new Blob([csv],{type:'text/csv;charset=utf-8;'}); const url= URL.createObjectURL(blob); const a= D.createElement('a'); a.href=url; a.download='operations_filtrees.csv'; a.click(); URL.revokeObjectURL(url) });
+
+  el.reset.addEventListener('click', ()=>{ el.start.value=''; el.end.value=''; el.q.value=''; saveOverrides({}); compute() });
+
+  const RUN_TESTS=true; function assert(c,m){ if(!c) throw new Error(m) }
+  function runTests(){ try{
+    const internalKW=parseKW(el.kwInternal.value); const investKW=parseKW(el.kwInvest.value); const reimburseKW=parseKW(el.kwReimburse.value); const sharedKW=parseKW(el.kwShared.value);
+    const tokenSets = buildNameMatchers(el.kwReimburse.value); const aliasMap = parseAliases(el.kwReimburseAliases.value);
+    const rows=[
+      {date:'2025/07/29', montant:'3523,92', libelle:'VIR SEPA BULL SAS', categorie:'Virements reçus'},
+      {date:'2025/07/29', montant:'-45,56', libelle:'PRLV SEPA Autoroutes du Sud de la France', categorie:'Energie'},
+      {date:'2024/12/17', montant:'-15,99', libelle:'CARTE 17/12/24 PlayStation Netwo CB*6954', categorie:'Abonnements'},
+      {date:'2024/09/24', montant:'-80,00', libelle:'CARTE 24/09/24 HOTELPREMIUM SUD CB*6954', categorie:'Hôtel'},
+      {date:'2024/02/07', montant:'21,00', libelle:'AVOIR 07/02/24 Microsoft*Ultimat CB*6954', categorie:'Remboursement CB'},
+      {date:'2023/10/11', montant:'15,00', libelle:'AVOIR 11/10/23 SNCF INTERNET CB*6954', categorie:'Remboursement CB'},
+      {date:'2023/08/01', montant:'-95,00', libelle:'CARTE 01/08/23 SNCF INTERNET CB*6954', categorie:'Transport'},
+      {date:'2025/07/30', montant:'150,00', libelle:'VIR soldi Elvise Sardegna', categorie:'Virements reçus'},
+      {date:'2025/07/31', montant:'120,00', libelle:'VIR Free', categorie:'Virements reçus'},
+      {date:'2025/07/15', montant:'210,00', libelle:'VIR SEPA CPAM 75 PRESTATIONS', categorie:'Crédit'},
+      {date:'2025/07/20', montant:'95,00', libelle:'VIR SEPA MUTUELLE FAMILIALE - SAFRAN', categorie:'Crédit'},
+      {date:'2025/07/05', montant:'0,00', libelle:'Relevé différé Carte 4810********4002', categorie:'CB VISA ULTIM'}
+    ];
+    const flagged = addFlags(rows, internalKW, investKW, reimburseKW, sharedKW, tokenSets, aliasMap);
+    const bull = flagged.find(r=>/bull/.test(r.libelle.toLowerCase())); assert(bull && bull.is_internal===false && bull.type_op==='Crédit', 'BULL → Crédit non interne');
+    const asf = flagged.find(r=>/autoroutes/.test(r.libelle.toLowerCase())); assert(asf && asf.is_internal===false, 'Autoroutes → pas interne');
+    const psn = flagged.find(r=>/playstation/.test(r.libelle.toLowerCase())); assert(psn && psn.is_internal===false, 'PlayStation → pas interne');
+    const htl = flagged.find(r=>/hotelpremium/.test(r.libelle.toLowerCase())); assert(htl && htl.is_internal===false, 'HOTELPREMIUM → pas interne');
+    const avoirm = flagged.find(r=>/microsoft/.test(r.libelle.toLowerCase()) && r.montant>0); assert(avoirm && avoirm.is_internal===false && avoirm.is_investment===false, 'AVOIR Microsoft → pas interne/invest');
+    const avoirs = flagged.find(r=>/sncf internet/.test(r.libelle.toLowerCase()) && r.montant>0); assert(avoirs && avoirs.is_internal===false && avoirs.is_investment===false, 'AVOIR SNCF → pas interne/invest');
+    const sncfDebit = flagged.find(r=>/sncf internet/.test(r.libelle.toLowerCase()) && r.montant<0); assert(sncfDebit && sncfDebit.is_internal===false, 'CARTE SNCF → dépense non interne');
+    const elv = flagged.find(r=>/elvise/.test(r.libelle.toLowerCase())); assert(elv && elv.is_reimbursement===true && elv.type_op==='Crédit', 'Elvise (reçu) → remboursement');
+    const free = flagged.find(r=>/free/.test(r.libelle.toLowerCase())); assert(free && free.is_reimbursement===true, 'Free alias → remboursement');
+    const cpam = flagged.find(r=>/cpam/.test(r.libelle.toLowerCase())); assert(cpam && cpam.is_investment===false && cpam.is_internal===false, 'CPAM → crédit non investissement');
+    const mut = flagged.find(r=>/mutuelle/.test(r.libelle.toLowerCase())); assert(mut && mut.is_investment===false && mut.is_internal===false, 'Mutuelle → crédit non investissement');
+    assert(!flagged.some(r=>/releve/.test((r.libelle||'').toLowerCase())), 'Ligne relevé différé doit être ignorée');
+  }catch(e){ el.err.classList.remove('hidden'); el.err.textContent='Tests échoués: '+e.message }
+  }
+  if(RUN_TESTS){ try{ runTests() }catch(e){ console.error(e) } }
+
+  (function restore(){ try{ const raw=localStorage.getItem('df_ui_pro_v1'); if(!raw) return; const o=JSON.parse(raw); el.start.value=o.start||''; el.end.value=o.end||''; el.q.value=o.q||''; el.kwInternal.value=o.i||el.kwInternal.value; el.kwInvest.value=o.v||el.kwInvest.value; el.kwReimburse.value=o.r||el.kwReimburse.value; el.kwReimburseAliases.value=o.ra||el.kwReimburseAliases.value; el.kwShared.value=o.s||el.kwShared.value }catch{} })();
+})();
+</script>
+</body>
+</html>
